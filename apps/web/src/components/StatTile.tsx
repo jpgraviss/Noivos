@@ -12,13 +12,16 @@ export interface StatTileProps {
   sparkline?: number[];
   icon?: LucideIcon;
   iconColor?: string;
+  // Passed straight through to Card — see Card.tsx's own comment (web +
+  // dark mode only, no-ops elsewhere).
+  glass?: boolean;
 }
 
 // Stat tile contract (label/value/delta/trend) per the dataviz skill's
 // marks-and-anatomy reference. The value is proportional Inter, not the
 // brand's Bebas Neue display face — a hero number reads better in a sans
 // than a condensed display face, per that guidance.
-export function StatTile({ label, value, deltaLabel, deltaDirection, deltaIsGood, sparkline, icon: Icon, iconColor }: StatTileProps) {
+export function StatTile({ label, value, deltaLabel, deltaDirection, deltaIsGood, sparkline, icon: Icon, iconColor, glass }: StatTileProps) {
   const { colors } = useTheme();
   // colors.success/colors.danger, not palette.sourLime/palette.sourPunch
   // directly (found 2026-08-14): this is raw foreground text sitting on
@@ -37,7 +40,7 @@ export function StatTile({ label, value, deltaLabel, deltaDirection, deltaIsGood
         : colors.danger;
 
   return (
-    <Card style={{ gap: spacing.xs }}>
+    <Card glass={glass} style={{ gap: spacing.xs }}>
       <div style={{ display: "flex", alignItems: "center", gap: spacing.xs }}>
         {Icon && (
           <div

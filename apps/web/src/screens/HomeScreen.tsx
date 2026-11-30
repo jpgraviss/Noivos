@@ -59,9 +59,9 @@ function timeOfDayGreeting(): string {
 // Placeholder standing in for a <StatTile> before its underlying fetch has
 // resolved — same rough shape (label + hero number), never any actual
 // digits, so nothing here can be mistaken for a real (or fake) number.
-function StatTileSkeleton() {
+function StatTileSkeleton({ glass }: { glass?: boolean } = {}) {
   return (
-    <Card style={{ gap: spacing.xs }}>
+    <Card glass={glass} style={{ gap: spacing.xs }}>
       <Skeleton width="50%" height={11} />
       <Skeleton width="70%" height={26} style={{ marginTop: spacing.xs }} />
     </Card>
@@ -529,7 +529,7 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
 
       {!budgetResolved ? (
         <ScreenGridWide>
-          <Card>
+          <Card glass>
             <Skeleton width="55%" height={11} />
             <Skeleton width="45%" height={34} style={{ marginTop: spacing.sm }} />
             <Skeleton height={10} radiusSize={999} style={{ marginTop: spacing.md }} />
@@ -537,7 +537,7 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
         </ScreenGridWide>
       ) : (
         <ScreenGridWide>
-          <Card>
+          <Card glass>
             <Text variant="caption" secondary style={{ letterSpacing: 1, textTransform: "uppercase" }}>
               Left to spend this month
             </Text>
@@ -575,7 +575,7 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
           infrastructure this pass doesn't add, so it's left as-is and
           flagged rather than half-fixed. */}
       {!goalsResolved ? (
-        <StatTileSkeleton />
+        <StatTileSkeleton glass />
       ) : (
         <StatTile
           label="Total saved"
@@ -583,10 +583,11 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
           sparkline={trend.map((t) => t.value)}
           icon={PiggyBank}
           iconColor={palette.electricBlue}
+          glass
         />
       )}
       {!budgetResolved ? (
-        <StatTileSkeleton />
+        <StatTileSkeleton glass />
       ) : (
         <StatTile
           label="Spent this month"
@@ -596,10 +597,11 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
           deltaIsGood={!overBudget}
           icon={Receipt}
           iconColor={palette.citrus}
+          glass
         />
       )}
       {!goalsResolved ? (
-        <StatTileSkeleton />
+        <StatTileSkeleton glass />
       ) : (
         weddingGoal &&
         weddingPercent !== null && (
@@ -609,6 +611,7 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
             deltaLabel={`$${weddingTotal.toLocaleString()} of $${weddingTarget?.toLocaleString()}`}
             icon={Heart}
             iconColor={palette.sourPunch}
+            glass
           />
         )
       )}
@@ -773,7 +776,7 @@ export function HomeScreen({ userName, onNavigate, goalsLabel }: HomeScreenProps
         )
       )}
 
-      <Card>
+      <Card glass>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm }}>
           <BarChart3 size={16} color={palette.citrus} aria-hidden={true} />
           <Text variant="h3">AI Insights</Text>
