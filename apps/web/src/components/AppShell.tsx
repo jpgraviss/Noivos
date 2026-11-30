@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { Bell, Target, House, LogOut, Search, Settings, Sparkles, PieChart, Ellipsis } from "lucide-react-native";
+import { Bell, Target, House, LogOut, Search, Settings, Sparkles, PieChart, Ellipsis, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { Card, ThemeProvider, useTheme, palette, getTextColorFor, spacing, darkGradientStops } from "@noivos/ui";
 import { HomeScreen } from "../screens/HomeScreen";
 import { BudgetScreen } from "../screens/BudgetScreen";
@@ -51,6 +51,54 @@ const SCREENS: Record<Tab, ComponentType<any>> = {
 function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?: string }) => void; userName?: string }) {
   const [tab, setTab] = useState<Tab>("Home");
   const { colors, mode, setMode } = useTheme();
+
+  // Collapsible sidebar (2026-11, founder-approved via mockup) — a
+  // per-device convenience, not app state, so it's localStorage-only
+  // rather than a new profile column/API route. Starts expanded (the
+  // safe default) and only flips if a prior choice is actually found.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  useEffect(() => {
+    // Deferred a tick (not read synchronously in the effect body) so this
+    // can't produce a server/client hydration mismatch — SSR and the
+    // client's first paint both start expanded, then this corrects it
+    // right after mount if a prior collapsed choice is found.
+    queueMicrotask(() => {
+      try {
+        if (window.localStorage.getItem("noivos-sidebar-collapsed") === "true") {
+          setSidebarCollapsed(true);
+        }
+      } catch {
+        // Private window/blocked storage — stays expanded.
+      }
+    });
+  }, []);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("noivos-sidebar-collapsed", String(next));
+      } catch {
+        // Best-effort persistence only.
+      }
+      return next;
+    });
+  }
+
+  // Cmd/Ctrl+B toggle, matching the reference this treatment was approved
+  // from — skipped while typing so it can't hijack a text field.
+  useEffect(() => {
+    function handleKeydown(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== "b" || !(e.metaKey || e.ctrlKey)) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (isTyping) return;
+      e.preventDefault();
+      toggleSidebar();
+    }
+    window.addEventListener("keydown", handleKeydown);
+    return () => window.removeEventListener("keydown", handleKeydown);
+  }, []);
 
   // The bell dropdown has two sections: real, read-tracked Notifications
   // (PRD §12.14, SE-75 — notifications has existed since 0001_init.sql
@@ -215,28 +263,62 @@ function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?:
   return (
     <div style={{ minHeight: "100vh", ...shellBackground }}>
       <aside
-        className="noivos-sidebar"
+        className={`noivos-sidebar${sidebarCollapsed ? " noivos-sidebar--collapsed" : ""}`}
         style={{
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: colors.surface,
-          borderRight: `1px solid ${colors.border}`,
+          // Glass material, dark mode only — a frosted surface over a flat
+          // light background reads as muddy gray, not "glass," so light
+          // mode keeps the original solid colors.surface. The fixed-
+          // position sidebar sits on top of the same full-bleed
+          // darkGradientStops background as the rest of the shell, so
+          // backdrop-filter has real color variation behind it to blur.
+          backgroundColor: mode === "dark" ? "rgba(245, 243, 240, 0.07)" : colors.surface,
+          backdropFilter: mode === "dark" ? "blur(28px) saturate(150%)" : undefined,
+          WebkitBackdropFilter: mode === "dark" ? "blur(28px) saturate(150%)" : undefined,
+          borderRight: `1px solid ${mode === "dark" ? "rgba(245, 243, 240, 0.14)" : colors.border}`,
           padding: "24px 16px",
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 8px", marginBottom: 28 }}>
-            <span
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 999,
-                background: `linear-gradient(135deg, ${palette.sourLime}, ${palette.electricBlue})`,
-              }}
-            />
-            <span style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: 20, color: colors.textPrimary, letterSpacing: 0.2 }}>
-              Noivos
-            </span>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: sidebarCollapsed ? "center" : "space-between",
+              padding: "0 4px",
+              marginBottom: 28,
+            }}
+          >
+            {!sidebarCollapsed && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                <span
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 999,
+                    background: `linear-gradient(135deg, ${palette.sourLime}, ${palette.electricBlue})`,
+                    flexShrink: 0,
+                  }}
+                />
+                <span style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: 20, color: colors.textPrimary, letterSpacing: 0.2 }}>
+                  Noivos
+                </span>
+              </div>
+            )}
+            <button
+              onClick={toggleSidebar}
+              className="noivos-icon-btn"
+              style={{ width: 30, height: 30, border: "none", flexShrink: 0 }}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={`${sidebarCollapsed ? "Expand" : "Collapse"} sidebar (⌘B)`}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={16} color={colors.textSecondary} aria-hidden={true} />
+              ) : (
+                <ChevronLeft size={16} color={colors.textSecondary} aria-hidden={true} />
+              )}
+            </button>
           </div>
 
           <nav style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -249,33 +331,35 @@ function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?:
                   key={t}
                   onClick={() => setTab(t)}
                   className="noivos-sidebar-item"
+                  aria-label={label}
+                  title={sidebarCollapsed ? label : undefined}
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: 12,
-                    padding: "10px 12px",
-                    borderRadius: 10,
+                    justifyContent: sidebarCollapsed ? "center" : "flex-start",
+                    gap: sidebarCollapsed ? 0 : 12,
+                    padding: sidebarCollapsed ? "10px" : "10px 12px",
+                    borderRadius: sidebarCollapsed ? 999 : 10,
                     border: "none",
-                    // A soft tint instead of a solid filled pill — Origin's
-                    // selected nav state reads as "highlighted," not "badge."
-                    background: active ? `${colors.primary}2E` : "transparent",
-                    // colors.success, not colors.primary (found 2026-08-14):
-                    // this is sourLime used as raw foreground text/icon
-                    // color on colors.surface, not as a Button background
-                    // routed through getTextColorFor — passes in dark mode
-                    // (~13.7:1 on licorice) but was ~1.3:1 against light
-                    // mode's white surface. The tinted `background` above
-                    // stays colors.primary — that's a translucent fill, not
-                    // a text-contrast case. See tokens.ts's `success` token
-                    // comment for the full explanation.
-                    color: active ? colors.success : colors.textSecondary,
+                    // A solid sourLime pill (founder-approved via mockup,
+                    // 2026-11) rather than the previous translucent tint —
+                    // text/icon routed through getTextColorFor like any
+                    // other sourLime background (Button's primary variant,
+                    // badge dots), so this stays accessible in both modes
+                    // without reintroducing the raw-foreground contrast bug
+                    // the colors.success token exists to avoid.
+                    background: active ? palette.sourLime : "transparent",
+                    boxShadow: active ? "0 6px 18px rgba(184, 240, 0, 0.28)" : "none",
+                    color: active ? getTextColorFor(palette.sourLime) : colors.textSecondary,
                     cursor: "pointer",
                     font: "inherit",
                     textAlign: "left",
                   }}
                 >
-                  <IconCmp size={18} color={active ? colors.success : colors.textSecondary} aria-hidden={true} />
-                  <span style={{ fontFamily: "var(--font-inter)", fontSize: 14, fontWeight: 600 }}>{label}</span>
+                  <IconCmp size={18} color={active ? getTextColorFor(palette.sourLime) : colors.textSecondary} aria-hidden={true} />
+                  {!sidebarCollapsed && (
+                    <span style={{ fontFamily: "var(--font-inter)", fontSize: 14, fontWeight: 600 }}>{label}</span>
+                  )}
                 </button>
               );
             })}
@@ -285,9 +369,11 @@ function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?:
         <div
           style={{
             display: "flex",
+            flexDirection: sidebarCollapsed ? "column" : "row",
             alignItems: "center",
-            justifyContent: "space-between",
-            padding: "10px 12px",
+            justifyContent: sidebarCollapsed ? "center" : "space-between",
+            gap: sidebarCollapsed ? 8 : 0,
+            padding: sidebarCollapsed ? "10px 6px" : "10px 12px",
             borderRadius: 12,
             border: `1px solid ${colors.border}`,
           }}
@@ -311,18 +397,20 @@ function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?:
             >
               {displayName.slice(0, 1)}
             </span>
-            <span
-              style={{
-                fontFamily: "var(--font-inter)",
-                fontSize: 13,
-                color: colors.textPrimary,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {displayName}
-            </span>
+            {!sidebarCollapsed && (
+              <span
+                style={{
+                  fontFamily: "var(--font-inter)",
+                  fontSize: 13,
+                  color: colors.textPrimary,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {displayName}
+              </span>
+            )}
           </div>
           {onSignOut && (
             <button
@@ -338,7 +426,7 @@ function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?:
         </div>
       </aside>
 
-      <div className="noivos-content">
+      <div className={`noivos-content${sidebarCollapsed ? " noivos-content--sidebar-collapsed" : ""}`}>
         <header
           className="noivos-topbar"
           style={{

@@ -92,6 +92,16 @@ html {
     left: 0;
     bottom: 0;
     width: 248px;
+    transition: width 200ms ease, background-color 200ms ease;
+  }
+
+  /* Collapsible sidebar (2026-11, founder-approved via mockup) — the
+     width/padding-left pair below must stay in sync, since the sidebar
+     is fixed-position and .noivos-content's padding is what reserves
+     room for it. Compound selectors so this always wins over the base
+     rule above regardless of source order. */
+  .noivos-sidebar.noivos-sidebar--collapsed {
+    width: 84px;
   }
 
   .noivos-topbar {
@@ -104,6 +114,11 @@ html {
 
   .noivos-content {
     padding-left: 248px;
+    transition: padding-left 200ms ease;
+  }
+
+  .noivos-content.noivos-content--sidebar-collapsed {
+    padding-left: 84px;
   }
 
   .noivos-page-inner {
