@@ -273,10 +273,21 @@ function Shell({ onSignOut, userName }: { onSignOut?: (options?: { redirectUrl?:
           // position sidebar sits on top of the same full-bleed
           // darkGradientStops background as the rest of the shell, so
           // backdrop-filter has real color variation behind it to blur.
-          backgroundColor: mode === "dark" ? "rgba(245, 243, 240, 0.07)" : colors.surface,
-          backdropFilter: mode === "dark" ? "blur(28px) saturate(150%)" : undefined,
-          WebkitBackdropFilter: mode === "dark" ? "blur(28px) saturate(150%)" : undefined,
-          borderRight: `1px solid ${mode === "dark" ? "rgba(245, 243, 240, 0.14)" : colors.border}`,
+          //
+          // "Liquid glass" pass (2026-12) — same recipe as packages/ui's
+          // Card.tsx isGlass branch (see its comment for the reasoning):
+          // a second backgroundImage layer for a top-left specular
+          // highlight, an inset top-edge glint instead of a flat border
+          // alone, and deeper blur/saturate for more apparent depth.
+          backgroundColor: mode === "dark" ? "rgba(245, 243, 240, 0.06)" : colors.surface,
+          backgroundImage:
+            mode === "dark"
+              ? "radial-gradient(130% 90% at 10% -5%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 40%), linear-gradient(165deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 45%)"
+              : undefined,
+          boxShadow: mode === "dark" ? "inset -1px 0 0 rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.3), 8px 0 30px rgba(0,0,0,0.3)" : undefined,
+          backdropFilter: mode === "dark" ? "blur(36px) saturate(180%)" : undefined,
+          WebkitBackdropFilter: mode === "dark" ? "blur(36px) saturate(180%)" : undefined,
+          borderRight: `1px solid ${mode === "dark" ? "rgba(245, 243, 240, 0.16)" : colors.border}`,
           padding: "24px 16px",
         }}
       >

@@ -36,20 +36,39 @@ export function Card({ glow, glass, style, children, ...rest }: CardProps) {
       {...rest}
       style={[
         {
-          backgroundColor: isGlass ? 'rgba(245, 243, 240, 0.08)' : colors.surface,
+          backgroundColor: isGlass ? 'rgba(245, 243, 240, 0.06)' : colors.surface,
           borderRadius: radius.large,
           borderWidth: 1,
-          borderColor: isGlass ? 'rgba(245, 243, 240, 0.22)' : glow ?? colors.border,
+          borderColor: isGlass ? 'rgba(245, 243, 240, 0.24)' : glow ?? colors.border,
           padding: spacing.lg,
           ...(Platform.OS === 'web'
             ? {
-                boxShadow: glow ? `0 0 8px ${glow}40, 0 1px 2px rgba(0,0,0,0.18)` : '0 1px 2px rgba(0,0,0,0.18)',
+                // "Liquid glass" pass (2026-12, founder: "more of a liquid
+                // glass type setup"): a single flat sheen read as frosted
+                // plastic, not a lens. Three changes make it read as a
+                // curved, refractive surface instead of a static tint:
+                // (1) a brighter top-left specular highlight, layered as a
+                // second `backgroundImage` on top of the rgba fill — two
+                // CSS background layers on the same element, no pseudo-
+                // element needed (View has none on web); (2) an inset
+                // top-edge glint + a near-invisible inset rim, like light
+                // catching a convex edge, instead of a flat border alone;
+                // (3) deeper blur/saturate (36px/180%, up from 28px/150%)
+                // for more apparent depth. Non-glass cards (plain
+                // `boxShadow` below) are untouched.
                 ...(isGlass
                   ? {
-                      backdropFilter: 'blur(28px) saturate(150%)',
-                      WebkitBackdropFilter: 'blur(28px) saturate(150%)',
+                      backgroundImage:
+                        'radial-gradient(120% 140% at 15% -10%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 45%), linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 50%)',
+                      boxShadow: glow
+                        ? `inset 0 1px 0 rgba(255,255,255,0.4), inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 10px ${glow}40, 0 10px 30px rgba(0,0,0,0.4)`
+                        : 'inset 0 1px 0 rgba(255,255,255,0.4), inset 0 0 0 1px rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.4)',
+                      backdropFilter: 'blur(36px) saturate(180%)',
+                      WebkitBackdropFilter: 'blur(36px) saturate(180%)',
                     }
-                  : {}),
+                  : {
+                      boxShadow: glow ? `0 0 8px ${glow}40, 0 1px 2px rgba(0,0,0,0.18)` : '0 1px 2px rgba(0,0,0,0.18)',
+                    }),
               }
             : {
                 shadowColor: glow ?? '#000',
