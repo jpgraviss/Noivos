@@ -4,7 +4,7 @@ import { clerkConfigured } from "@/lib/clerk";
 import { withUserContext } from "@/lib/db";
 import { findActiveMembership } from "@/lib/partnership";
 import { detectRecurringCandidates, reconcileRecurringExpenses } from "@/lib/recurringExpenses";
-import { tooLong, MAX_NAME_LENGTH, isUuid } from "@/lib/validate";
+import { tooLong, tooLarge, MAX_NAME_LENGTH, MAX_AMOUNT, isUuid } from "@/lib/validate";
 
 // GET — reconciles every confirmed recurring expense against real
 // transactions (linking new matches, catching amount changes) and detects
@@ -84,6 +84,9 @@ export async function POST(request: Request) {
   }
   if (!Number.isFinite(amount) || amount <= 0) {
     return NextResponse.json({ error: "amount must be a positive number" }, { status: 400 });
+  }
+  if (tooLarge(amount, MAX_AMOUNT)) {
+    return NextResponse.json({ error: `amount must be ${MAX_AMOUNT.toLocaleString()} or less` }, { status: 400 });
   }
   if (!frequency) {
     return NextResponse.json({ error: "frequency is required" }, { status: 400 });
